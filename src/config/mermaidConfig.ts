@@ -10,14 +10,14 @@ import type { MermaidConfig } from "../types/mermaidConfig";
  */
 export const mermaidConfig: MermaidConfig = {
 	/**
-	 * 亮色模式主题（以 light appearance 渲染）。
-	 * 可选：editor、gruvbox、ayu、brutalist、spotless、ghibli、paper-cut、carbon-copy、pop-art。
+	 * 亮色模式主题。
+	 * 可选：editor-light、gruvbox-light、ayu-light。
 	 */
-	lightTheme: "editor",
+	lightTheme: "editor-light",
 
 	/**
-	 * 暗色模式主题（以 dark appearance 渲染）。
-	 * 可选：editor、gruvbox、ayu、one-dark、cyberpunk。
+	 * 暗色模式主题。
+	 * 可选：editor-dark、one-dark、gruvbox-dark、ayu-dark。
 	 */
-	darkTheme: "editor",
+	darkTheme: "editor-dark",
 };
