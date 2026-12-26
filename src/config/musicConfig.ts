@@ -48,6 +48,13 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 	local: {
 		playlist: [
 			{
+				name: "Good Day",
+				artist: "Lucky Stroke",
+				url: "/assets/music/Good-Day.mp3",
+				cover: "/assets/music/cover/109951169585655912.webp",
+				lrc: "/assets/music/lrc/Good-Day.lrc",
+			},
+			{
 				name: "我本将心向明月",
 				artist: "王朝1982 / 朱旭BooBoo",
 				url: "/assets/music/我本将心向明月.mp3",
