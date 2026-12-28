@@ -95,6 +95,50 @@ const managerConfigStr = JSON.stringify({
         });
         return result.sort(function (a, b) { return a.time - b.time; });
     }
+	
+	    // ── Lyrics offset ────────────────────────────────────────
+    var LRC_OFFSET_KEY = 'music-player-lrc-offset';
+    var LRC_OFFSET_STEP = 0.5;   // 每次调整 0.5s
+    var LRC_OFFSET_MAX = 5;      // 最大 ±5s
+
+    function loadLrcOffset() {
+        var v = parseFloat(localStorage.getItem(LRC_OFFSET_KEY));
+        if (!isFinite(v)) return 0;
+        return Math.max(-LRC_OFFSET_MAX, Math.min(LRC_OFFSET_MAX, v));
+    }
+
+    function setLrcOffset(sec) {
+        sec = Math.round(sec / LRC_OFFSET_STEP) * LRC_OFFSET_STEP;
+        sec = Math.max(-LRC_OFFSET_MAX, Math.min(LRC_OFFSET_MAX, sec));
+        state.lrcOffset = sec;
+        localStorage.setItem(LRC_OFFSET_KEY, String(sec));
+        emit('fm:lrc-offset', { offset: sec });
+        applyLrcIndex();          // 立刻重算当前行，不用等下一句
+        return sec;
+    }
+
+    function nudgeLrcOffset(dir) {
+        return setLrcOffset(state.lrcOffset + (dir >= 0 ? 1 : -1) * LRC_OFFSET_STEP);
+    }
+
+    function computeLrcIndex(t) {
+        if (!state.lyrics.length) return -1;
+        var idx = -1;
+        for (var i = 0; i < state.lyrics.length; i++) {
+            if (t >= state.lyrics[i].time) idx = i;
+            else break;
+        }
+        return idx;
+    }
+
+    function applyLrcIndex() {
+        var idx = computeLrcIndex(audio.currentTime + state.lrcOffset);
+        if (idx !== state.currentLrcIndex) {
+            state.currentLrcIndex = idx;
+            emit('fm:lrc-index', { index: idx });
+        }
+    }
+
 
     // ── Audio element (persistent, attached to body) ────────
     var audio = document.createElement('audio');
@@ -117,6 +161,7 @@ const managerConfigStr = JSON.stringify({
         isMuted: false,
         lyrics: [],
         currentLrcIndex: -1,
+        lrcOffset: loadLrcOffset(),
         initialized: false,
         initializing: false,
         error: null
@@ -537,17 +582,7 @@ const managerConfigStr = JSON.stringify({
         updateMediaSessionPositionState(false);
 
         // Lyrics sync
-        if (state.lyrics.length > 0) {
-            var idx = -1;
-            for (var i = 0; i < state.lyrics.length; i++) {
-                if (ct >= state.lyrics[i].time) idx = i;
-                else break;
-            }
-            if (idx !== state.currentLrcIndex) {
-                state.currentLrcIndex = idx;
-                emit('fm:lrc-index', { index: idx });
-            }
-        }
+        applyLrcIndex();
     });
 
     audio.addEventListener('ended', function () {
@@ -628,6 +663,7 @@ const managerConfigStr = JSON.stringify({
             emit('fm:error', { message: config.i18n.error });
         } finally {
             state.initializing = false;
+			emit('fm:lrc-offset', { offset: state.lrcOffset });
         }
     }
 
@@ -641,6 +677,7 @@ const managerConfigStr = JSON.stringify({
             return {
                 playlist: state.playlist,
                 currentIndex: state.currentIndex,
+				lrcOffset: state.lrcOffset,
                 track: track,
                 isPlaying: isPlaying,
                 playMode: state.playMode,
@@ -666,6 +703,9 @@ const managerConfigStr = JSON.stringify({
         toggleMute: toggleMute,
         seek: seek,
         seekToTime: seekToTime,
+		setLrcOffset: setLrcOffset,
+        nudgeLrcOffset: nudgeLrcOffset,
+        getLrcOffset: function () { return state.lrcOffset; },
         playTrackByIndex: playTrackByIndex,
         loadTrack: loadTrack
     };

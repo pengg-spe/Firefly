@@ -120,6 +120,14 @@ const widgetId =
 <div class="lrc-drawer grid transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] grid-rows-[0fr] opacity-0">
     <div class="overflow-hidden min-h-0">
         <div class="mt-2 pt-2 border-t border-neutral-100 dark:border-white/5 mx-1">
+			            <!-- Lyrics Offset Control -->
+            <div class="lrc-offset-bar flex items-center justify-center gap-1.5 pb-2 text-[10px] font-mono text-neutral-400 select-none">
+                <button type="button" class="btn-lrc-offset hover:text-(--primary) transition-colors px-1.5 py-0.5 rounded-md active:scale-95" data-dir="-1" title="歌词延后 0.5s" aria-label="歌词延后 0.5s">−0.5s</button>
+                <span class="lrc-offset-value min-w-[3.5em] text-center tabular-nums" aria-live="polite">0.0s</span>
+                <button type="button" class="btn-lrc-offset hover:text-(--primary) transition-colors px-1.5 py-0.5 rounded-md active:scale-95" data-dir="1" title="歌词提前 0.5s" aria-label="歌词提前 0.5s">+0.5s</button>
+                <button type="button" class="btn-lrc-offset-reset hover:text-(--primary) transition-colors px-1 py-0.5 rounded-md active:scale-95" title="重置歌词偏移" aria-label="重置歌词偏移">↺</button>
+            </div>
+
             <div class="lrc-container h-48 overflow-y-auto custom-scrollbar flex flex-col items-center gap-2 p-4 py-24 text-center relative scroll-smooth" role="listbox" aria-label={i18n(I18nKey.musicLyrics)}>
                 <div class="text-neutral-400 text-sm py-10" role="option">{i18n(I18nKey.musicNoLyrics)}</div>
             </div>
@@ -145,6 +153,58 @@ const widgetId =
     </div>
 </div>
 </div>
+
+<script>
+(function () {
+    function bind(root) {
+        if (!root || root.dataset.lrcOffsetBound === '1') return;
+        root.dataset.lrcOffsetBound = '1';
+
+        var valueEl = root.querySelector('.lrc-offset-value');
+
+        function render(offset) {
+            if (!valueEl) return;
+            valueEl.textContent = (offset > 0 ? '+' : '') + offset.toFixed(1) + 's';
+            valueEl.style.color = offset !== 0 ? 'var(--primary)' : '';
+        }
+
+        root.querySelectorAll('.btn-lrc-offset').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var dir = parseInt(btn.dataset.dir, 10) || 0;
+                if (window.__fireflyMusic) window.__fireflyMusic.nudgeLrcOffset(dir);
+            });
+        });
+
+        var resetBtn = root.querySelector('.btn-lrc-offset-reset');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', function () {
+                if (window.__fireflyMusic) window.__fireflyMusic.setLrcOffset(0);
+            });
+        }
+
+        window.addEventListener('fm:lrc-offset', function (e) {
+            render(e.detail.offset);
+        });
+
+        render(window.__fireflyMusic && window.__fireflyMusic.getLrcOffset
+            ? window.__fireflyMusic.getLrcOffset()
+            : 0);
+    }
+
+    function bindAll() {
+        document.querySelectorAll('.music-player-widget').forEach(bind);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindAll);
+    } else {
+        bindAll();
+    }
+    document.addEventListener('swup:page:view', bindAll);
+    document.addEventListener('astro:page-load', bindAll);
+})();
+</script>
+
 
 <style>
     @keyframes spin-slow {
