@@ -19,7 +19,7 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 	playMode: "random",
 
 	// 是否显启用歌词
-	showLyrics: false,
+	showLyrics: true,
 
 	// Meting API 配置
 	meting: {
